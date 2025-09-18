@@ -110,15 +110,13 @@ class TransactionsController extends Controller
 
     public function destroy($id)
     {
-        $transaction = TransactionsModel::find($id);
-        if (!$transaction) {
-            return ApiResponse::error("Transaction not found", 404);
-        }
-
         DB::beginTransaction();
         try {
-            $all = Transaction::orderBy('date')->orderBy('id')->get();
-            $recalc = RecalculateBalance::recalculate($all, $id);
+            $transaction = TransactionsModel::findOrFail($id);
+            $transaction->delete();
+            
+            $all = TransactionsModel::orderBy('date')->orderBy('id')->get();
+            $recalc = RecalculateBalance::recalculateBalances($all);
 
             if ($recalc['hasNegative']) {
                 DB::rollBack();
